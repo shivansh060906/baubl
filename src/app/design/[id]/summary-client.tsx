@@ -150,7 +150,7 @@ export function SummaryClient({ id }: { id: string }) {
             <p className="flex items-baseline justify-between">
               <span className="text-sm">Estimated cost</span>
               <span className="font-display text-3xl">
-                ₹<NumberTicker value={total} />
+                ₹<NumberTicker value={total} className="text-ink dark:text-ink"/>
               </span>
             </p>
             <p className="mt-1 text-xs text-ink-soft">
