@@ -12,8 +12,9 @@ import { useEditor } from "@/lib/store/editor";
 import { toast } from "@/lib/store/toast";
 import { cn } from "@/lib/utils";
 
-/** Pages that sit on the night sky use the dark header. */
-const isDarkRoute = (p: string) => p.startsWith("/playground") || p.startsWith("/view");
+/** Pages that sit on the night sky (home and the 3D pages) use the dark header. */
+const isDarkRoute = (p: string) =>
+  p === "/" || p.startsWith("/playground") || p.startsWith("/view");
 
 export function SiteHeader() {
   const pathname = usePathname();
