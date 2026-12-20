@@ -55,10 +55,20 @@ function designRecord(row: CloudDesign, status: Design["status"]): Design {
   return { id: row.id, ownerId: row.owner ?? "", ownerName: row.ownerName, name: row.name,
     status, placements: jsonArray<Placement>(row.placements), createdAt: row.createdAt, updatedAt: row.updatedAt };
 }
+/** AWSJSON can arrive as a string, a double-encoded string, or an already-parsed value. Never let a bad portfolio hide a vendor. */
+function portfolioItems(value: unknown): PortfolioItem[] {
+  let parsed: unknown = value;
+  for (let i = 0; i < 3 && typeof parsed === "string"; i++) {
+    try { parsed = JSON.parse(parsed); } catch { break; }
+  }
+  if (Array.isArray(parsed)) return parsed as PortfolioItem[];
+  if (parsed != null && parsed !== "") console.warn("Unexpected vendor portfolio value, treating as empty:", value);
+  return [];
+}
 function vendorRecord(row: Schema["Vendor"]["type"]): Vendor {
   return { id: row.id, ownerId: row.owner ?? "", name: row.name, tagline: row.tagline ?? "", city: row.city ?? "",
     email: row.email ?? "", phone: row.phone ?? "", makingCharge: row.makingCharge,
-    turnaroundDays: row.turnaroundDays, portfolio: row.portfolio ? jsonArray<PortfolioItem>(row.portfolio) : [] };
+    turnaroundDays: row.turnaroundDays, portfolio: portfolioItems(row.portfolio) };
 }
 function orderRecord(row: Schema["Order"]["type"]): Order {
   if (!row.status) throw new Error("Order has no status.");
@@ -183,10 +193,10 @@ export const amplifyRepo: Repo = {
     const filter = user.role === "CUSTOMER" ? { customerOwner: { eq: user.id } } : { vendorOwner: { eq: user.id } };
     // Never fetch addresses or order notes for the bell.
     const rows = await allPages<Pick<Schema["Order"]["type"], "id" | "designName" | "vendorName" | "customerName" | "status" | "updatedAt" | "quote" | "history">>(
-      nextToken => c.models.Order.list({
-        filter, nextToken, ...userPool,
-        selectionSet: ["id", "designName", "vendorName", "customerName", "status", "updatedAt", "quote", "history"],
-      })
+        nextToken => c.models.Order.list({
+          filter, nextToken, ...userPool,
+          selectionSet: ["id", "designName", "vendorName", "customerName", "status", "updatedAt", "quote", "history"],
+        })
     );
     return orderNotices(rows.flatMap(row => row.status ? [{
       ...row, status: row.status, quote: row.quote ?? undefined, history: parseEvents(row.history),
